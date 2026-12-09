@@ -46,7 +46,7 @@ public:
 	Client();
 
 	Client(const Client&) = delete;
-	Client(Client&&) = delete; // the mutex is not movable
+	Client(Client&&) = delete;
 	Client& operator=(const Client&) = delete;
 	Client& operator=(Client&&) = delete; // the stream is not move-assignable
 
@@ -110,8 +110,7 @@ private:
 	boost::beast::websocket::stream<boost::asio::ip::tcp::socket&> m_stream;
 	boost::beast::flat_buffer m_buffer;
 
-	/// Held for a whole request: sending it, reading its reply and using @c m_buffer. The SDK calls
-	/// an output from several threads at once, and the replies would otherwise reach the wrong thread.
+	/// Held for a whole request, so that each reply is read by the thread that sent the request.
 	std::mutex m_requestMutex;
 
 	struct FrameCache final
