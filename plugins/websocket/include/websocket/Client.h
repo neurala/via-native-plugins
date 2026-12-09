@@ -21,6 +21,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -45,7 +46,7 @@ public:
 	Client();
 
 	Client(const Client&) = delete;
-	Client(Client&&) = default;
+	Client(Client&&) = delete; // the mutex is not movable
 	Client& operator=(const Client&) = delete;
 	Client& operator=(Client&&) = delete; // the stream is not move-assignable
 
@@ -108,6 +109,10 @@ private:
 	boost::asio::ip::tcp::socket m_socket;
 	boost::beast::websocket::stream<boost::asio::ip::tcp::socket&> m_stream;
 	boost::beast::flat_buffer m_buffer;
+
+	/// Held for a whole request: sending it, reading its reply and using @c m_buffer. The SDK calls
+	/// an output from several threads at once, and the replies would otherwise reach the wrong thread.
+	std::mutex m_requestMutex;
 
 	struct FrameCache final
 	{
