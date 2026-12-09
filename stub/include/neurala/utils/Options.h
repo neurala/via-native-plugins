@@ -19,17 +19,24 @@
 #ifndef NEURALA_UTILS_OPTION_H
 #define NEURALA_UTILS_OPTION_H
 
+#include <concepts>
 #include <cstdint>
 #include <memory>
 #include <ostream>
 #include <string>
-#include <type_traits>
 #include <utility>
 
 #include "neurala/exports.h"
 
 namespace neurala
 {
+#ifndef SWIG
+/// The types an @ref Options value can be read as: @c bool, other integers, floating-point numbers
+/// and @c std::string
+template<typename T>
+concept OptionValue = std::integral<T> || std::floating_point<T> || std::same_as<T, std::string>;
+#endif // SWIG
+
 /**
  * @brief User-defined option container.
  */
@@ -58,21 +65,20 @@ public:
 	 * @param key   option key
 	 * @param value option value
 	 */
-	template<class T,
-	         std::enable_if_t<std::is_integral<T>::value && !std::is_same<std::decay_t<T>, bool>::value,
-	                          bool> = false>
+	template<std::integral T>
+	requires(!std::same_as<T, bool>)
 	Options(const std::string& key, const T& value) : Options()
 	{
 		add(key, std::int64_t(value));
 	}
-#endif // SWIG
 
 	/// @copydoc Options(const std::string&,const T&)
-	template<class T, std::enable_if_t<std::is_same<std::decay_t<T>, bool>::value, bool> = true>
+	template<std::same_as<bool> T>
 	Options(const std::string& key, const T& value) : Options()
 	{
 		add(key, bool(value));
 	}
+#endif // SWIG
 
 	/// @copydoc Options(const std::string&,const T&)
 	Options(const std::string& key, double value);
@@ -185,26 +191,23 @@ public:
 	 * A @c bool is held as a @c bool, other integers as a @c std::int64_t, floating-point numbers as a
 	 * @c double and a @c std::string as a @c std::string.
 	 */
-	template<typename T>
+	template<OptionValue T>
 	const auto* tryAs(const std::string& key) const
 	{
-		using Type = std::decay_t<T>;
-		if constexpr (std::is_same_v<Type, bool>)
+		if constexpr (std::same_as<T, bool>)
 		{
 			return tryAsBool(key);
 		}
-		else if constexpr (std::is_integral_v<Type>)
+		else if constexpr (std::integral<T>)
 		{
 			return tryAsInt(key);
 		}
-		else if constexpr (std::is_floating_point_v<Type>)
+		else if constexpr (std::floating_point<T>)
 		{
 			return tryAsDouble(key);
 		}
 		else
 		{
-			static_assert(std::is_same_v<Type, std::string>,
-			              "Options hold bools, integers, floating-point numbers and strings");
 			return tryAsString(key);
 		}
 	}
@@ -213,7 +216,7 @@ public:
 	 * @brief Returns the option associated with key @p key as a @p T, or @p defaultValue if it does
 	 *        not exist or is the wrong type.
 	 */
-	template<typename T>
+	template<OptionValue T>
 	T as(const std::string& key, const T& defaultValue) const
 	{
 		const auto* value = tryAs<T>(key);
