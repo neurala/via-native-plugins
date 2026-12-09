@@ -47,9 +47,6 @@ private:
 
 	std::unique_ptr<Impl, ImplDelete> m_impl;
 
-	template<typename T>
-	T as(const std::string& key, const T& defaultValue) const;
-
 public:
 	Options();
 
@@ -179,6 +176,50 @@ public:
 	 *        does not exist or is the wrong type.
 	 */
 	const std::string* tryAsString(const std::string& key) const;
+
+#ifndef SWIG
+	/**
+	 * @brief Returns the option associated with key @p key as the type that holds a @p T, or
+	 *        @c nullptr if it does not exist or is the wrong type.
+	 *
+	 * A @c bool is held as a @c bool, other integers as a @c std::int64_t, floating-point numbers as a
+	 * @c double and a @c std::string as a @c std::string.
+	 */
+	template<typename T>
+	const auto* tryAs(const std::string& key) const
+	{
+		using Type = std::decay_t<T>;
+		if constexpr (std::is_same_v<Type, bool>)
+		{
+			return tryAsBool(key);
+		}
+		else if constexpr (std::is_integral_v<Type>)
+		{
+			return tryAsInt(key);
+		}
+		else if constexpr (std::is_floating_point_v<Type>)
+		{
+			return tryAsDouble(key);
+		}
+		else
+		{
+			static_assert(std::is_same_v<Type, std::string>,
+			              "Options hold bools, integers, floating-point numbers and strings");
+			return tryAsString(key);
+		}
+	}
+
+	/**
+	 * @brief Returns the option associated with key @p key as a @p T, or @p defaultValue if it does
+	 *        not exist or is the wrong type.
+	 */
+	template<typename T>
+	T as(const std::string& key, const T& defaultValue) const
+	{
+		const auto* value = tryAs<T>(key);
+		return value == nullptr ? defaultValue : static_cast<T>(*value);
+	}
+#endif // SWIG
 
 	/**
 	 * @brief Merges the options in @p other into this object.
