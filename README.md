@@ -56,7 +56,7 @@ More information on the interfaces can be found in the headers of the stub libra
 
 ---
 :warning:
-Plugins have to be implemented in C++ using C++17 flags and need to be deployed according to CMake's Release build configuration type.
+Plugins have to be implemented in C++ using C++20 flags and need to be deployed according to CMake's Release build configuration type.
 **Any other parameters flags may result in ABI incompatibility**, and prevent the plugins from being loaded correctly.
 
 ---

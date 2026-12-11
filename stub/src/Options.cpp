@@ -193,14 +193,6 @@ Options::asString(const std::string& name) const
 	return m_impl->as<std::string>(name);
 }
 
-template<typename T>
-T
-Options::as(const std::string& key, const T& defaultValue) const
-{
-	const T* ptr = m_impl->tryAs<T>(key);
-	return ptr == nullptr ? defaultValue : *ptr;
-}
-
 bool
 Options::asBool(const std::string& key, bool defaultValue) const
 {
