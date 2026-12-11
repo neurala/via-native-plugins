@@ -17,7 +17,9 @@
  */
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
+#include <future>
 #include <vector>
 
 #include <boost/json.hpp>
@@ -62,6 +64,42 @@ BOOST_AUTO_TEST_CASE(Response)
 	catch (...)
 	{
 		BOOST_FAIL("Caught exception while sending result.");
+	}
+}
+
+BOOST_AUTO_TEST_CASE(ConcurrentRequests)
+{
+	constexpr int threadCount = 8;
+	constexpr int requestsPerThread = 50;
+
+	// Each thread alternates between requests whose replies differ, so a reply read by the wrong
+	// thread fails the check
+	const auto makeRequests = [this](int thread) {
+		int failures = 0;
+		for (int request = 0; request < requestsPerThread; ++request)
+		{
+			const bool askForMetadata = (thread + request) % 2 == 0;
+			const bool gotExpectedReply = askForMetadata ? client.metadata().width() == 800
+			                                             : client.nextFrame().value() == 0;
+			failures += gotExpectedReply ? 0 : 1;
+		}
+		return failures;
+	};
+
+	std::vector<std::future<int>> threads;
+	for (int thread = 0; thread < threadCount; ++thread)
+	{
+		threads.push_back(std::async(std::launch::async, makeRequests, thread));
+	}
+
+	for (int thread = 0; thread < threadCount; ++thread)
+	{
+		BOOST_TEST_CONTEXT("Thread " << thread)
+		{
+			const auto status = threads[thread].wait_for(std::chrono::seconds{60});
+			BOOST_REQUIRE(status == std::future_status::ready);
+			BOOST_CHECK_EQUAL(threads[thread].get(), 0);
+		}
 	}
 }
 

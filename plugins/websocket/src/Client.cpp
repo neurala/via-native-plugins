@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <iterator>
+#include <mutex>
 #include <tuple>
 #include <utility>
 
@@ -67,6 +68,7 @@ Client::~Client()
 dto::ImageMetadata
 Client::metadata() noexcept
 {
+	const std::lock_guard lock{m_requestMutex};
 	std::error_code ec;
 	const ConstBuffer buffer{response("metadata", {}, ec)};
 	if (ec)
@@ -114,6 +116,7 @@ Client::metadata() noexcept
 std::error_code
 Client::nextFrame() noexcept
 {
+	const std::lock_guard lock{m_requestMutex};
 	std::error_code ec;
 	const ConstBuffer buffer{response("frame", {}, ec)};
 	if (ec)
@@ -134,6 +137,7 @@ Client::nextFrame() noexcept
 std::error_code
 Client::execute(const std::string_view action) noexcept
 {
+	const std::lock_guard lock{m_requestMutex};
 	std::error_code ec;
 	response("execute", {{"action", action.data()}}, ec);
 	return ec;
@@ -142,6 +146,7 @@ Client::execute(const std::string_view action) noexcept
 void
 Client::sendResult(boost::json::object&& result) noexcept
 {
+	const std::lock_guard lock{m_requestMutex};
 	std::error_code ec;
 	response("result", std::move(result), ec);
 }
