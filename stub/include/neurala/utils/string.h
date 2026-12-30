@@ -320,6 +320,8 @@ split(const std::string& word, const char sep)
 	return tokens;
 }
 
+#if __cplusplus >= 201703L // fold expression: not needed by the C++14 CUDA translation units
+
 /**
  * @brief Concatenate arguments into a string with @p sep in between them
  */
@@ -329,6 +331,8 @@ join(const char sep, Front&& arg, Tail&&... args)
 {
 	return (toString(std::forward<Front>(arg)) + ... + toString(sep, std::forward<Tail>(args)));
 }
+
+#endif // __cplusplus >= 201703L
 
 namespace detail
 {
@@ -362,6 +366,8 @@ toUpperCase(const std::string& str)
 	return result;
 }
 
+#if __cplusplus >= 201703L // std::string_view: the C++14 CUDA translation units don't use these helpers
+
 inline bool
 startsWith(std::string_view str, std::string_view prefix)
 {
@@ -393,6 +399,8 @@ endsWithAnyOf(std::string_view str, const Container& suffixes)
 		return endsWith(str, suffix);
 	});
 }
+
+#endif // __cplusplus >= 201703L
 
 } // namespace neurala
 
